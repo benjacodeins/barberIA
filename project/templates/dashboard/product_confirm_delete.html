@@ -1,0 +1,25 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Eliminar Producto{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 4rem auto; text-align: center;">
+    <div class="glass-card" style="border-color: rgba(244, 63, 94, 0.3);">
+        <span class="stat-icon" style="color: var(--danger); font-size: 3rem;"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <h2 class="panel-title" style="font-size: 1.8rem; margin: 1rem 0;">¿Eliminar Producto?</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem; line-height: 1.5;">
+            Estás a punto de eliminar el producto <strong>'{{ product.name }}'</strong>.<br>
+            Esta acción no se puede deshacer y el plato ya no será ofrecido por el agente de WhatsApp.
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: flex; justify-content: center; gap: 1rem;">
+                <a href="{% url 'dashboard:menu' %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger">
+                    <i class="fa-solid fa-trash"></i> Eliminar Definitivamente
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

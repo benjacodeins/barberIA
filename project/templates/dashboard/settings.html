@@ -1,0 +1,161 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Configuración{% endblock %}
+
+{% block content %}
+<div class="header-actions">
+    <div class="page-title">
+        <h1>Configuración</h1>
+        <p>Ajusta la información de tu negocio, los datos bancarios para transferencias y el tono de tu Agente de IA.</p>
+    </div>
+</div>
+
+<div class="content-layout">
+    <!-- Left Column: Business settings & Bank Data -->
+    <div class="glass-card">
+        <h2 class="panel-title" style="margin-bottom: 1.5rem;"><i class="fa-solid fa-gear"></i> Ajustes Generales</h2>
+        
+        <form method="post" enctype="multipart/form-data" class="premium-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="{{ form.name.id_for_label }}" class="form-label">Nombre del Negocio</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.name.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.owner_whatsapp.id_for_label }}" class="form-label">WhatsApp del Dueño (para notificaciones de pedidos)</label>
+                {{ form.owner_whatsapp }}
+                <span class="form-help-text">El número de teléfono completo con código de país (ej: +5491112345678) donde recibirás los pedidos para confirmación rápida.</span>
+                {% if form.owner_whatsapp.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.owner_whatsapp.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div style="border-top: 1px solid var(--border-glass); margin: 2rem 0; padding-top: 1.5rem;">
+                <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.25rem; margin-bottom: 1rem;"><i class="fa-solid fa-credit-card"></i> Datos Bancarios (Transferencias)</h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">Estos datos se los enviará el agente de IA automáticamente a los clientes que elijan pagar por transferencia bancaria.</p>
+                
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label for="{{ form.bank_titular.id_for_label }}" class="form-label">Titular de la Cuenta</label>
+                    {{ form.bank_titular }}
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label for="{{ form.bank_cbu.id_for_label }}" class="form-label">CBU / CVU</label>
+                    {{ form.bank_cbu }}
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label for="{{ form.bank_alias.id_for_label }}" class="form-label">Alias</label>
+                    {{ form.bank_alias }}
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-glass); margin: 2rem 0; padding-top: 1.5rem;">
+                <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.25rem; margin-bottom: 1rem;"><i class="fa-solid fa-robot"></i> Personalidad del Asistente</h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">Modifica el comportamiento y las respuestas de tu asistente para reflejar el espíritu de tu local.</p>
+
+                <div class="form-group">
+                    <label for="{{ form.ai_personality_context.id_for_label }}" class="form-label">Contexto e Instrucciones de Personalidad</label>
+                    {{ form.ai_personality_context }}
+                    <span class="form-help-text">Instrucciones precisas para la IA. Por ejemplo: "Eres el asistente de una hamburguesería juvenil. Trata al cliente de 'vos', sé muy amigable y utiliza emojis de comida. Siempre ofrece papas fritas extra."</span>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-glass); margin: 2rem 0; padding-top: 1.5rem;">
+                <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.25rem; margin-bottom: 1rem;">
+                    <i class="fa-solid fa-envelope-open-text"></i> Saludo y Menú de Bienvenida
+                </h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">
+                    Configura el saludo estático inicial y el flyer que se les enviará instantáneamente a los clientes nuevos cuando saluden por primera vez. El sistema le anexará automáticamente el menú dinámico al final de tu texto.
+                </p>
+
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label for="{{ form.welcome_message.id_for_label }}" class="form-label">Mensaje de Bienvenida</label>
+                    {{ form.welcome_message }}
+                    <span class="form-help-text">
+                        Escribe el saludo de bienvenida que leerá el cliente. El bot se encargará de adjuntar automáticamente la carta de productos debajo de tus palabras.
+                    </span>
+                    {% if form.welcome_message.errors %}
+                    <span class="form-help-text" style="color: var(--danger);">{{ form.welcome_message.errors.as_text }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.welcome_image.id_for_label }}" class="form-label">Flyer de Bienvenida (Imagen)</label>
+                    <div style="margin-top: 0.5rem;">
+                        {{ form.welcome_image }}
+                    </div>
+                    <span class="form-help-text">
+                        Sube una foto de tu menú, flyer publicitario o fachada del local (formato JPG o PNG). Si no subes ninguna foto, el bot responderá con un mensaje simple de texto.
+                    </span>
+                    {% if form.welcome_image.errors %}
+                    <span class="form-help-text" style="color: var(--danger);">{{ form.welcome_image.errors.as_text }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; margin-top: 2rem;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Ajustes
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Right Column: Personalization (Training upload samples) -->
+    <div class="glass-card">
+        <h2 class="panel-title" style="margin-bottom: 1rem;"><i class="fa-solid fa-graduation-cap"></i> Entrenamiento de Tono</h2>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; margin-bottom: 2rem;">
+            Sube archivos con chats reales o ejemplos de cómo atiendes a tus clientes (en formato de texto plano .txt o .csv). Tu asistente de IA procesará estos ejemplos para aprender a responder con tu mismo estilo, vocabulario y tono de voz.
+        </p>
+
+        <!-- Upload Form -->
+        <form method="post" action="{% url 'dashboard:upload_sample' %}" enctype="multipart/form-data" class="premium-form" style="margin-bottom: 2.5rem; padding: 1.5rem; background: rgba(255,255,255,0.02); border-radius: var(--radius-sm); border: 1px dashed var(--border-glass);">
+            {% csrf_token %}
+            
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="{{ upload_form.file.id_for_label }}" class="form-label">Seleccionar Archivo</label>
+                {{ upload_form.file }}
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="{{ upload_form.source_format.id_for_label }}" class="form-label">Formato</label>
+                {{ upload_form.source_format }}
+            </div>
+
+            <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: center;">
+                <i class="fa-solid fa-upload"></i> Subir y Entrenar IA
+            </button>
+        </form>
+
+        <!-- List of samples -->
+        <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem;"><i class="fa-solid fa-database"></i> Muestras Subidas</h3>
+        
+        {% if samples %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for sample in samples %}
+            <div style="padding: 1rem; border-radius: var(--radius-sm); background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <strong style="font-size: 0.9rem; display: block;">Muestra #{{ sample.id }} ({{ sample.get_source_format_display }})</strong>
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">{{ sample.uploaded_at|date:"d/m/Y H:i" }}</span>
+                </div>
+                <div>
+                    {% if sample.processed %}
+                    <span class="badge badge-paid" style="font-size: 0.65rem;"><i class="fa-solid fa-circle-check"></i> Entrenado</span>
+                    {% else %}
+                    <span class="badge badge-pending" style="font-size: 0.65rem;"><i class="fa-solid fa-circle-notch fa-spin"></i> Pendiente</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 1.5rem 0;">No has subido muestras de conversación para entrenamiento.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

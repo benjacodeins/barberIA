@@ -1,0 +1,202 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Resumen{% endblock %}
+
+{% block content %}
+<div class="header-actions">
+    <div class="page-title">
+        <h1>¡Hola, {{ user.username|title }}!</h1>
+        <p>Aquí tienes un resumen de la actividad de {{ tenant.name }} hoy.</p>
+    </div>
+    <div>
+        <a href="{% url 'dashboard:menu' %}" class="btn btn-secondary">
+            <i class="fa-solid fa-utensils"></i> Ir a la Carta
+        </a>
+        <a href="{% url 'dashboard:orders' %}" class="btn btn-primary">
+            <i class="fa-solid fa-receipt"></i> Ver Pedidos
+        </a>
+    </div>
+</div>
+
+<!-- Premium Metrics Cards -->
+<div class="card-grid">
+    <div class="glass-card">
+        <span class="stat-icon"><i class="fa-solid fa-money-bill-trend-up" style="color: var(--success);"></i></span>
+        <div class="stat-label">Ventas Hoy</div>
+        <div class="stat-value glow-green">${{ total_sales_today|floatformat:2 }}</div>
+    </div>
+
+    <div class="glass-card">
+        <span class="stat-icon"><i class="fa-solid fa-sack-dollar" style="color: var(--primary);"></i></span>
+        <div class="stat-label">Ventas Totales</div>
+        <div class="stat-value glow-indigo">${{ total_sales_overall|floatformat:2 }}</div>
+    </div>
+
+    <div class="glass-card">
+        <span class="stat-icon"><i class="fa-solid fa-chart-line" style="color: #a855f7;"></i></span>
+        <div class="stat-label">Pedidos Totales</div>
+        <div class="stat-value" style="color: #a855f7; text-shadow: 0 0 20px rgba(168, 85, 247, 0.15);">{{ total_orders }}</div>
+    </div>
+
+    <div class="glass-card">
+        <span class="stat-icon"><i class="fa-solid fa-clock" style="color: var(--warning);"></i></span>
+        <div class="stat-label">Pedidos Pendientes</div>
+        <div class="stat-value" style="color: var(--warning); text-shadow: 0 0 20px var(--warning-glow);">{{ pending_orders_count }}</div>
+    </div>
+
+    <div class="glass-card">
+        <span class="stat-icon"><i class="fa-solid fa-percentage" style="color: #06b6d4;"></i></span>
+        <div class="stat-label">Conversión</div>
+        <div class="stat-value" style="color: #06b6d4; text-shadow: 0 0 20px rgba(6, 182, 212, 0.15);">{{ conversion_rate|floatformat:1 }}%</div>
+    </div>
+
+    <div class="glass-card">
+        <span class="stat-icon"><i class="fa-solid fa-tags" style="color: #f59e0b;"></i></span>
+        <div class="stat-label">Ticket Promedio</div>
+        <div class="stat-value" style="color: #f59e0b; text-shadow: 0 0 20px rgba(245, 158, 11, 0.15);">${{ avg_ticket|floatformat:2 }}</div>
+    </div>
+</div>
+
+<!-- Chart Section (Fase 4) -->
+<div class="glass-card" style="margin-bottom: 2rem;">
+    <div class="panel-header">
+        <h2 class="panel-title"><i class="fa-solid fa-chart-column"></i> Pedidos (Últimos 7 días)</h2>
+    </div>
+    <div style="height: 200px; position: relative;">
+        <canvas id="ordersChart"></canvas>
+    </div>
+</div>
+
+<!-- Dashboard Double Column Layout -->
+<div class="content-layout">
+    <!-- Left Column: Recent Orders -->
+    <div class="glass-card">
+        <div class="panel-header">
+            <h2 class="panel-title"><i class="fa-solid fa-receipt"></i> Pedidos Recientes</h2>
+            <a href="{% url 'dashboard:orders' %}" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Ver Todos</a>
+        </div>
+        
+        <div class="table-container">
+            {% if recent_orders %}
+            <table class="premium-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Cliente</th>
+                        <th>Tipo</th>
+                        <th>Total</th>
+                        <th>Estado Pago</th>
+                        <th>Fecha</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                    <tr>
+                        <td><strong>#{{ order.id }}</strong></td>
+                        <td>{{ order.customer_phone }}</td>
+                        <td>
+                            {% if order.delivery_type == 'delivery' %}
+                            <span class="badge state-badge"><i class="fa-solid fa-motorcycle"></i> Envío</span>
+                            {% else %}
+                            <span class="badge state-badge"><i class="fa-solid fa-person-walking"></i> Retiro</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>${{ order.total|floatformat:2 }}</strong></td>
+                        <td>
+                            <span class="badge badge-{{ order.payment_status }}">{{ order.get_payment_status_display }}</span>
+                        </td>
+                        <td>{{ order.created_at|date:"d/m H:i" }}</td>
+                        <td>
+                            <a href="{% url 'dashboard:order_detail' order.id %}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                <i class="fa-solid fa-eye"></i> Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div style="text-align: center; padding: 2rem 0; color: var(--text-secondary);">
+                <i class="fa-regular fa-folder-open" style="font-size: 2.5rem; margin-bottom: 1rem; display: block; color: var(--text-muted);"></i>
+                No se registraron pedidos recientes.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Recent Chat Sessions -->
+    <div class="glass-card">
+        <div class="panel-header">
+            <h2 class="panel-title"><i class="fa-solid fa-comments"></i> Chats Activos</h2>
+        </div>
+        
+        <div class="table-container">
+            {% if recent_sessions %}
+            <table class="premium-table">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for session in recent_sessions %}
+                    <tr>
+                        <td>{{ session.customer_phone }}</td>
+                        <td>
+                            <span class="badge state-badge">{{ session.get_state_display }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div style="text-align: center; padding: 2rem 0; color: var(--text-secondary);">
+                <i class="fa-regular fa-comment-dots" style="font-size: 2.5rem; margin-bottom: 1rem; display: block; color: var(--text-muted);"></i>
+                No hay conversaciones activas.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('ordersChart').getContext('2d');
+        const ordersChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ chart_labels|safe }},
+                datasets: [{
+                    label: 'Pedidos',
+                    data: {{ chart_data|safe }},
+                    backgroundColor: 'rgba(99, 102, 241, 0.5)',
+                    borderColor: 'rgb(99, 102, 241)',
+                    borderWidth: 1,
+                    borderRadius: 5,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

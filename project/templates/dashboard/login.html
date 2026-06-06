@@ -1,0 +1,81 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Iniciar Sesión{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        justify-content: center;
+        align-items: center;
+        background-color: var(--bg-dark);
+    }
+    .login-container {
+        width: 100%;
+        max-width: 420px;
+        padding: 1rem;
+    }
+    .login-logo {
+        text-align: center;
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    .login-header-text {
+        text-align: center;
+        font-family: var(--font-head);
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    .login-subheader {
+        text-align: center;
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        margin-bottom: 2rem;
+    }
+    .btn-submit {
+        width: 100%;
+        justify-content: center;
+        margin-top: 1rem;
+        padding: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block full_width_content %}
+<div class="login-container">
+    <div class="login-logo">🍽️</div>
+    <h2 class="login-header-text">GastroAI Dashboard</h2>
+    <p class="login-subheader">Inicia sesión para gestionar tus pedidos y agente de WhatsApp</p>
+
+    <!-- Alert Messages -->
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags }}">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="glass-card">
+        <form method="post" class="premium-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="id_username" class="form-label">Nombre de Usuario</label>
+                <input type="text" name="username" autofocus maxlength="150" required id="id_username" class="form-input" placeholder="Tu usuario del negocio">
+            </div>
+
+            <div class="form-group">
+                <label for="id_password" class="form-label">Contraseña</label>
+                <input type="password" name="password" required id="id_password" class="form-input" placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-submit">
+                <i class="fa-solid fa-right-to-bracket"></i> Ingresar al Panel
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

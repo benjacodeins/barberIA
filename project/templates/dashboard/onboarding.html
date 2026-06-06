@@ -1,0 +1,758 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Completar Onboarding{% endblock %}
+
+{% block extra_css %}
+<style>
+    .onboarding-wrapper {
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        position: relative;
+        background-color: var(--bg-dark);
+        overflow: hidden;
+        margin: 0 auto;
+    }
+
+    .onboarding-card {
+        width: 100%;
+        max-width: 800px;
+        background: rgba(19, 27, 46, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border-glass);
+        border-radius: var(--radius-lg);
+        padding: 3rem;
+        box-shadow: var(--shadow-premium);
+        position: relative;
+        z-index: 10;
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    /* Stepper Progress Bar */
+    .stepper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 3rem;
+        position: relative;
+    }
+
+    .stepper-line {
+        position: absolute;
+        top: 20px;
+        left: 5%;
+        right: 5%;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.05);
+        z-index: 1;
+    }
+
+    .stepper-progress {
+        position: absolute;
+        top: 20px;
+        left: 5%;
+        width: 0%;
+        height: 2px;
+        background: var(--primary-gradient);
+        z-index: 2;
+        transition: width 0.4s ease;
+    }
+
+    .step-node {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        z-index: 3;
+        cursor: pointer;
+        width: 60px;
+    }
+
+    .step-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--bg-surface);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-head);
+        font-weight: 700;
+        color: var(--text-secondary);
+        transition: var(--transition);
+    }
+
+    .step-node.active .step-circle {
+        border-color: var(--primary);
+        color: white;
+        background: var(--primary-gradient);
+        box-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    .step-node.completed .step-circle {
+        border-color: var(--success);
+        background: var(--success);
+        color: white;
+    }
+
+    .step-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-top: 0.5rem;
+        color: var(--text-muted);
+        text-align: center;
+        white-space: nowrap;
+        transition: var(--transition);
+    }
+
+    .step-node.active .step-label {
+        color: var(--text-primary);
+    }
+
+    .step-node.completed .step-label {
+        color: var(--success);
+    }
+
+    /* Wizard Content Steps */
+    .wizard-step {
+        display: none;
+        animation: slideInStep 0.4s ease-out;
+    }
+
+    .wizard-step.active {
+        display: block;
+    }
+
+    @keyframes slideInStep {
+        from {
+            opacity: 0;
+            transform: translateX(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Step Titles */
+    .step-header {
+        margin-bottom: 2rem;
+    }
+
+    .step-header h2 {
+        font-size: 1.8rem;
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+
+    .step-header p {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+    }
+
+    /* Navigation Buttons */
+    .wizard-actions {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 3rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--border-glass);
+    }
+
+    /* Schedule Selector Grid */
+    .days-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .day-row {
+        display: grid;
+        grid-template-columns: 150px 1fr 1fr;
+        align-items: center;
+        gap: 1.5rem;
+        background: rgba(255, 255, 255, 0.02);
+        padding: 0.75rem 1.25rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-glass);
+        transition: var(--transition);
+    }
+
+    .day-row:hover {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--border-glass-hover);
+    }
+
+    .day-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .time-inputs {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--text-secondary);
+    }
+
+    /* Premium AI Tone cards */
+    .tone-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .tone-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border-glass);
+        border-radius: var(--radius-md);
+        padding: 1.5rem;
+        text-align: center;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+
+    .tone-card:hover {
+        border-color: var(--border-glass-hover);
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tone-card.active {
+        border-color: var(--primary);
+        background: var(--primary-glow);
+        box-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    .tone-card-icon {
+        font-size: 1.75rem;
+        margin-bottom: 0.75rem;
+        display: block;
+    }
+
+    .tone-card-title {
+        font-family: var(--font-head);
+        font-weight: 700;
+        font-size: 1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .tone-card-desc {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        line-height: 1.3;
+    }
+
+    /* Product add rows */
+    .product-row {
+        background: rgba(255, 255, 255, 0.01);
+        border: 1px dashed var(--border-glass);
+        padding: 1.5rem;
+        border-radius: var(--radius-md);
+        margin-bottom: 1.5rem;
+    }
+    
+    .product-row-title {
+        font-family: var(--font-head);
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: var(--primary);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    @media (max-width: 768px) {
+        .onboarding-wrapper {
+            padding: 1rem 0.5rem;
+        }
+
+        .onboarding-card {
+            padding: 1.5rem 1rem;
+            border-radius: var(--radius-md);
+        }
+
+        .stepper {
+            margin-bottom: 2rem;
+        }
+
+        .step-label {
+            display: none;
+        }
+
+        .step-node {
+            width: 40px;
+        }
+
+        .step-circle {
+            width: 32px;
+            height: 32px;
+            font-size: 0.9rem;
+        }
+
+        .stepper-line, .stepper-progress {
+            top: 16px;
+        }
+
+        .day-row {
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+            padding: 1rem;
+        }
+
+        .time-inputs {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .time-inputs input {
+            flex-grow: 1;
+        }
+
+        .grid-2, .grid-3 {
+            grid-template-columns: 1fr !important;
+            gap: 1rem !important;
+        }
+
+        .step-header h2 {
+            font-size: 1.4rem;
+        }
+
+        .wizard-actions {
+            flex-direction: column-reverse;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .wizard-actions button {
+            width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block full_width_content %}
+<div class="onboarding-wrapper">
+    <div class="onboarding-card">
+        
+        <!-- Stepper Progress -->
+        <div class="stepper">
+            <div class="stepper-line"></div>
+            <div class="stepper-progress" id="progressBar"></div>
+            
+            <div class="step-node active" onclick="goToStep(1)">
+                <div class="step-circle">1</div>
+                <div class="step-label">Identidad</div>
+            </div>
+            
+            <div class="step-node" onclick="goToStep(2)">
+                <div class="step-circle">2</div>
+                <div class="step-label">Cobros</div>
+            </div>
+            
+            <div class="step-node" onclick="goToStep(3)">
+                <div class="step-circle">3</div>
+                <div class="step-label">Horarios</div>
+            </div>
+            
+            <div class="step-node" onclick="goToStep(4)">
+                <div class="step-circle">4</div>
+                <div class="step-label">Menú Inicial</div>
+            </div>
+            
+            <div class="step-node" onclick="goToStep(5)">
+                <div class="step-circle">5</div>
+                <div class="step-label">Tono IA</div>
+            </div>
+        </div>
+
+        <!-- Main Form -->
+        <form method="POST" enctype="multipart/form-data" id="onboardingForm" class="premium-form">
+            {% csrf_token %}
+
+            <!-- STEP 1: IDENTITY -->
+            <div class="wizard-step active" id="step1">
+                <div class="step-header">
+                    <h2>Configuremos tu Local</h2>
+                    <p>Cuéntale a tus clientes y al agente de IA un poco sobre tu marca.</p>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="id_name">Nombre del Negocio *</label>
+                    <input type="text" name="name" id="id_name" class="form-input" value="{{ tenant.name }}" required placeholder="Ej: Pizza Rústica Palermo">
+                    <span class="form-help-text">El nombre con el que tus clientes verán el bot.</span>
+                </div>
+
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label class="form-label" for="id_welcome_message">Mensaje de Bienvenida de WhatsApp</label>
+                    <textarea name="welcome_message" id="id_welcome_message" class="form-input" rows="3" placeholder="Ej: ¡Hola! Te damos la bienvenida a Pizza Rústica 🍕. Aquí abajo puedes ver nuestra carta fresca de hoy. ¿Qué te preparamos? 🛒">{{ tenant.welcome_message }}</textarea>
+                    <span class="form-help-text">Mensaje estático de bienvenida enviado antes del menú.</span>
+                </div>
+
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label class="form-label" for="id_welcome_image">Flyer o Imagen de Bienvenida (Opcional)</label>
+                    <input type="file" name="welcome_image" id="id_welcome_image" class="form-input" accept="image/*">
+                    <span class="form-help-text">Una linda imagen promocional que se mandará automáticamente con el mensaje de bienvenida.</span>
+                </div>
+            </div>
+
+            <!-- STEP 2: TRANSFER PAYMENTS -->
+            <div class="wizard-step" id="step2">
+                <div class="step-header">
+                    <h2>Datos de Cobro por Transferencia</h2>
+                    <p>Tus clientes en WhatsApp te enviarán transferencias. Aquí es donde se acreditará el dinero.</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="id_bank_cbu">CBU o CVU *</label>
+                    <input type="text" name="bank_cbu" id="id_bank_cbu" class="form-input" maxlength="22" placeholder="22 dígitos de tu cuenta bancaria o billetera virtual">
+                </div>
+
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label class="form-label" for="id_bank_alias">Alias de Transferencia *</label>
+                    <input type="text" name="bank_alias" id="id_bank_alias" class="form-input" placeholder="Ej: pizza.rustica.mp">
+                </div>
+
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label class="form-label" for="id_bank_titular">Nombre del Titular *</label>
+                    <input type="text" name="bank_titular" id="id_bank_titular" class="form-input" placeholder="Ej: Juan Rústico S.A.">
+                </div>
+            </div>
+
+            <!-- STEP 3: BUSINESS HOURS -->
+            <div class="wizard-step" id="step3">
+                <div class="step-header">
+                    <h2>Horarios de Atención</h2>
+                    <p>Indica en qué días y horas tu local está abierto. Fuera de este rango, el bot responderá educadamente que está cerrado.</p>
+                </div>
+
+                <div class="days-grid">
+                    {% for day_code, day_name in days_of_week %}
+                    <div class="day-row">
+                        <label class="day-checkbox">
+                            <input type="checkbox" name="hours_{{ day_code }}_enabled" class="form-checkbox" checked onchange="toggleDayRow('{{ day_code }}')">
+                            <span>{{ day_name }}</span>
+                        </label>
+                        <div class="time-inputs" id="time_inputs_{{ day_code }}">
+                            <span>De:</span>
+                            <input type="time" name="hours_{{ day_code }}_start" class="form-input" style="padding: 0.4rem 0.6rem;" value="19:00">
+                            <span>a:</span>
+                            <input type="time" name="hours_{{ day_code }}_end" class="form-input" style="padding: 0.4rem 0.6rem;" value="23:30">
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- STEP 4: INITIAL MENU -->
+            <div class="wizard-step" id="step4">
+                <div class="step-header">
+                    <h2>Creemos tu Primer Menú</h2>
+                    <p>El bot necesita productos para vender. Creemos tu primera categoría y añade hasta 3 platos.</p>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 2rem;">
+                    <label class="form-label" for="id_category_name">Nombre de tu primera Categoría *</label>
+                    <input type="text" name="category_name" id="id_category_name" class="form-input" placeholder="Ej: Pizzas, Hamburguesas, Empanadas...">
+                    <span class="form-help-text">Todos tus primeros platos se agruparán bajo esta categoría.</span>
+                </div>
+
+                <!-- Product 1 -->
+                <div class="product-row">
+                    <div class="product-row-title">
+                        <i class="fa-solid fa-utensils"></i> Plato / Producto 1 *
+                    </div>
+                    <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <input type="text" name="product_1_name" class="form-input" placeholder="Nombre (ej: Pizza Muzzarella)">
+                        <input type="number" step="0.01" name="product_1_price" class="form-input" placeholder="Precio ($)">
+                    </div>
+                    <textarea name="product_1_description" class="form-input" rows="2" placeholder="Descripción breve (ej: Con salsa de tomate casera y abundante orégano)" style="margin-bottom: 1rem;"></textarea>
+                    <input type="text" name="product_1_keywords" class="form-input" placeholder="Palabras clave separadas por comas (ej: muzza, muza, muzzarela)">
+                </div>
+
+                <!-- Product 2 -->
+                <div class="product-row">
+                    <div class="product-row-title">
+                        <i class="fa-solid fa-utensils"></i> Plato / Producto 2 (Opcional)
+                    </div>
+                    <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <input type="text" name="product_2_name" class="form-input" placeholder="Nombre (ej: Pizza Fugazzeta)">
+                        <input type="number" step="0.01" name="product_2_price" class="form-input" placeholder="Precio ($)">
+                    </div>
+                    <textarea name="product_2_description" class="form-input" rows="2" placeholder="Descripción breve" style="margin-bottom: 1rem;"></textarea>
+                    <input type="text" name="product_2_keywords" class="form-input" placeholder="Palabras clave (ej: cebolla, fugaceta, fugazeta)">
+                </div>
+
+                <!-- Product 3 -->
+                <div class="product-row">
+                    <div class="product-row-title">
+                        <i class="fa-solid fa-utensils"></i> Plato / Producto 3 (Opcional)
+                    </div>
+                    <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <input type="text" name="product_3_name" class="form-input" placeholder="Nombre (ej: Cerveza Heineken 1L)">
+                        <input type="number" step="0.01" name="product_3_price" class="form-input" placeholder="Precio ($)">
+                    </div>
+                    <textarea name="product_3_description" class="form-input" rows="2" placeholder="Descripción breve" style="margin-bottom: 1rem;"></textarea>
+                    <input type="text" name="product_3_keywords" class="form-input" placeholder="Palabras clave (ej: birra, heineken, bebida)">
+                </div>
+            </div>
+
+            <!-- STEP 5: AI TONE & FINISH -->
+            <div class="wizard-step" id="step5">
+                <div class="step-header">
+                    <h2>Personalidad de tu Agente IA</h2>
+                    <p>Define cómo quieres que la IA interactúe con tus comensales de WhatsApp.</p>
+                </div>
+
+                <input type="hidden" name="ai_tone" id="id_ai_tone" value="friendly">
+
+                <div class="tone-grid">
+                    <div class="tone-card active" onclick="selectTone('friendly')" id="tone_friendly">
+                        <span class="tone-card-icon">😊</span>
+                        <div class="tone-card-title">Amigable</div>
+                        <div class="tone-card-desc">Cercano, cálido y sugerente. Usa emojis de comida con moderación.</div>
+                    </div>
+                    
+                    <div class="tone-card" onclick="selectTone('formal')" id="tone_formal">
+                        <span class="tone-card-icon">💼</span>
+                        <div class="tone-card-title">Formal</div>
+                        <div class="tone-card-desc">Educado, claro y extremadamente preciso en los detalles de compra.</div>
+                    </div>
+
+                    <div class="tone-card" onclick="selectTone('direct')" id="tone_direct">
+                        <span class="tone-card-icon">⚡</span>
+                        <div class="tone-card-title">Directo</div>
+                        <div class="tone-card-desc">Frases cortas, práctico y concentrado en levantar el pedido velozmente.</div>
+                    </div>
+
+                    <div class="tone-card" onclick="selectTone('custom')" id="tone_custom">
+                        <span class="tone-card-icon">🎨</span>
+                        <div class="tone-card-title">Personalizado</div>
+                        <div class="tone-card-desc">Escribe tus propias directivas e instrucciones para el agente.</div>
+                    </div>
+                </div>
+
+                <div class="form-group" id="custom_tone_group" style="display: none;">
+                    <label class="form-label" for="id_ai_personality_custom">Instrucciones Personalizadas para el Agente</label>
+                    <textarea name="ai_personality_custom" id="id_ai_personality_custom" class="form-input" rows="4" placeholder="Ej: Eres un pizzero de Palermo con acento italiano. Sé cómico, usa frases como 'mamma mia' y sugiere agregar empanadas a cada rato."></textarea>
+                    <span class="form-help-text">El contexto completo que se le inyectará a Gemini para guiar sus respuestas.</span>
+                </div>
+            </div>
+
+            <!-- BUTTONS ACTION NAVIGATION -->
+            <div class="wizard-actions">
+                <button type="button" class="btn btn-secondary" id="btnPrev" onclick="changeStep(-1)" style="visibility: hidden;">
+                    <i class="fa-solid fa-arrow-left"></i> Atrás
+                </button>
+                <button type="button" class="btn btn-primary" id="btnNext" onclick="changeStep(1)">
+                    Siguiente <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <button type="submit" class="btn btn-primary" id="btnSubmit" style="display: none;">
+                    Finalizar Configuración 🚀
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentStep = 1;
+    const totalSteps = 5;
+
+    function updateStepper() {
+        // Update nodes
+        const nodes = document.querySelectorAll('.step-node');
+        nodes.forEach((node, index) => {
+            if (index + 1 < currentStep) {
+                node.classList.add('completed');
+                node.classList.remove('active');
+            } else if (index + 1 === currentStep) {
+                node.classList.add('active');
+                node.classList.remove('completed');
+            } else {
+                node.classList.remove('active', 'completed');
+            }
+        });
+
+        // Update progress bar
+        const progress = document.getElementById('progressBar');
+        const width = ((currentStep - 1) / (totalSteps - 1)) * 90;
+        progress.style.width = width + '%';
+
+        // Update navigation buttons visibility
+        const btnPrev = document.getElementById('btnPrev');
+        const btnNext = document.getElementById('btnNext');
+        const btnSubmit = document.getElementById('btnSubmit');
+
+        if (currentStep === 1) {
+            btnPrev.style.visibility = 'hidden';
+        } else {
+            btnPrev.style.visibility = 'visible';
+        }
+
+        if (currentStep === totalSteps) {
+            btnNext.style.display = 'none';
+            btnSubmit.style.display = 'inline-flex';
+        } else {
+            btnNext.style.display = 'inline-flex';
+            btnSubmit.style.display = 'none';
+        }
+    }
+
+    function validateStep(step) {
+        if (step === 1) {
+            const nameInput = document.getElementById('id_name');
+            if (!nameInput.value.trim()) {
+                nameInput.focus();
+                return false;
+            }
+        }
+        if (step === 2) {
+            const bankCbu = document.getElementById('id_bank_cbu');
+            const bankAlias = document.getElementById('id_bank_alias');
+            const bankTitular = document.getElementById('id_bank_titular');
+            
+            if (!bankCbu.value.trim() || bankCbu.value.length < 10) {
+                bankCbu.focus();
+                alert('Por favor ingresa un CBU/CVU válido.');
+                return false;
+            }
+            if (!bankAlias.value.trim()) {
+                bankAlias.focus();
+                return false;
+            }
+            if (!bankTitular.value.trim()) {
+                bankTitular.focus();
+                return false;
+            }
+        }
+        if (step === 4) {
+            const categoryName = document.getElementById('id_category_name');
+            const prod1Name = document.getElementsByName('product_1_name')[0];
+            const prod1Price = document.getElementsByName('product_1_price')[0];
+
+            if (!categoryName.value.trim()) {
+                categoryName.focus();
+                return false;
+            }
+            if (!prod1Name.value.trim()) {
+                prod1Name.focus();
+                return false;
+            }
+            if (!prod1Price.value.trim() || parseFloat(prod1Price.value) <= 0) {
+                prod1Price.focus();
+                alert('Por favor ingresa un precio válido para el Producto 1.');
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function changeStep(n) {
+        // If moving forward, validate current step
+        if (n > 0 && !validateStep(currentStep)) {
+            return;
+        }
+
+        // Hide current step content
+        document.getElementById(`step${currentStep}`).classList.remove('active');
+        
+        // Update current step
+        currentStep += n;
+        if (currentStep < 1) currentStep = 1;
+        if (currentStep > totalSteps) currentStep = totalSteps;
+
+        // Show next step content
+        document.getElementById(`step${currentStep}`).classList.add('active');
+
+        updateStepper();
+    }
+
+    function goToStep(step) {
+        // Allow going backwards freely, or forward only if previous steps validate
+        if (step < currentStep) {
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            currentStep = step;
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            updateStepper();
+        } else if (step > currentStep) {
+            // Check if we can jump forward step by step
+            for (let s = currentStep; s < step; s++) {
+                if (!validateStep(s)) {
+                    return;
+                }
+            }
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            currentStep = step;
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            updateStepper();
+        }
+    }
+
+    function toggleDayRow(day) {
+        const checkbox = document.getElementsByName(`hours_${day}_enabled`)[0];
+        const inputsDiv = document.getElementById(`time_inputs_${day}`);
+        const inputs = inputsDiv.querySelectorAll('input');
+        
+        if (checkbox.checked) {
+            inputs.forEach(input => {
+                input.removeAttribute('disabled');
+                input.style.opacity = '1';
+            });
+        } else {
+            inputs.forEach(input => {
+                input.setAttribute('disabled', 'true');
+                input.style.opacity = '0.4';
+            });
+        }
+    }
+
+    function selectTone(tone) {
+        // Set value in hidden input
+        document.getElementById('id_ai_tone').value = tone;
+
+        // Remove active class from all tone cards
+        const cards = document.querySelectorAll('.tone-card');
+        cards.forEach(card => card.classList.remove('active'));
+
+        // Add active class to selected card
+        document.getElementById(`tone_${tone}`).classList.add('active');
+
+        // Show/hide custom personality description textbox
+        const customToneGroup = document.getElementById('custom_tone_group');
+        if (tone === 'custom') {
+            customToneGroup.style.display = 'flex';
+            document.getElementById('id_ai_personality_custom').setAttribute('required', 'true');
+        } else {
+            customToneGroup.style.display = 'none';
+            document.getElementById('id_ai_personality_custom').removeAttribute('required');
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Pedidos{% endblock %}
+
+{% block content %}
+<div class="header-actions">
+    <div class="page-title">
+        <h1>Pedidos</h1>
+        <p>Listado completo de pedidos realizados por tus clientes mediante WhatsApp.</p>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="glass-card" style="padding: 1.25rem; margin-bottom: 2rem;">
+    <form method="get" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+        <div style="display: flex; flex-direction: column; gap: 0.25rem; min-width: 180px;">
+            <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Estado de Pago</label>
+            <select name="status" class="form-input" style="padding: 0.5rem 0.75rem;" onchange="this.form.submit()">
+                <option value="">Todos los Estados</option>
+                {% for code, label in payment_statuses %}
+                <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.25rem; min-width: 180px;">
+            <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Método de Pago</label>
+            <select name="payment_method" class="form-input" style="padding: 0.5rem 0.75rem;" onchange="this.form.submit()">
+                <option value="">Todos los Métodos</option>
+                <option value="transfer" {% if payment_method_filter == 'transfer' %}selected{% endif %}>Transferencia</option>
+                <option value="cash" {% if payment_method_filter == 'cash' %}selected{% endif %}>Efectivo</option>
+            </select>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.25rem; min-width: 180px;">
+            <label class="form-label" style="font-size: 0.75rem; text-transform: uppercase;">Tipo de Entrega</label>
+            <select name="delivery" class="form-input" style="padding: 0.5rem 0.75rem;" onchange="this.form.submit()">
+                <option value="">Todas las Entregas</option>
+                <option value="delivery" {% if delivery_filter == 'delivery' %}selected{% endif %}>Delivery</option>
+                <option value="pickup" {% if delivery_filter == 'pickup' %}selected{% endif %}>Retiro</option>
+            </select>
+        </div>
+
+        <div style="margin-top: 1.2rem;">
+            <a href="{% url 'dashboard:orders' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">
+                <i class="fa-solid fa-filter-circle-xmark"></i> Limpiar
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Orders Table -->
+<div class="glass-card">
+    <div class="table-container">
+        {% if orders %}
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Pedido</th>
+                    <th>Cliente</th>
+                    <th>Items</th>
+                    <th>Método</th>
+                    <th>Entrega</th>
+                    <th>Total</th>
+                    <th>Estado de Pago</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><strong>#{{ order.id }}</strong></td>
+                    <td>{{ order.customer_phone }}</td>
+                    <td>
+                        <div style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                            {% for item in order.items %}
+                            {{ item.qty }}x {{ item.name }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if order.payment_method == 'transfer' %}
+                        <span style="font-size: 0.85rem;"><i class="fa-solid fa-credit-card" style="color: var(--primary);"></i> Transferencia</span>
+                        {% else %}
+                        <span style="font-size: 0.85rem;"><i class="fa-solid fa-money-bill-1" style="color: var(--success);"></i> Efectivo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if order.delivery_type == 'delivery' %}
+                        <span class="badge state-badge" style="font-size: 0.7rem;"><i class="fa-solid fa-motorcycle"></i> Delivery</span>
+                        {% else %}
+                        <span class="badge state-badge" style="font-size: 0.7rem;"><i class="fa-solid fa-person-walking"></i> Retiro</span>
+                        {% endif %}
+                    </td>
+                    <td><strong>${{ order.total|floatformat:2 }}</strong></td>
+                    <td>
+                        <span class="badge badge-{{ order.payment_status }}">{{ order.get_payment_status_display }}</span>
+                    </td>
+                    <td>{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'dashboard:order_detail' order.id %}" class="btn btn-secondary" style="padding: 0.35rem 0.7rem; font-size: 0.8rem;">
+                            <i class="fa-solid fa-eye"></i> Detalle
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align: center; padding: 4rem 0; color: var(--text-secondary);">
+            <i class="fa-regular fa-folder-open" style="font-size: 3rem; margin-bottom: 1rem; display: block; color: var(--text-muted);"></i>
+            No se encontraron pedidos con los filtros seleccionados.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

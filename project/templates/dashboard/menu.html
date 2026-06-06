@@ -1,0 +1,143 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Gestionar Menú{% endblock %}
+
+{% block content %}
+<div class="header-actions">
+    <div class="page-title">
+        <h1>Carta / Menú</h1>
+        <p>Administra las categorías y platos disponibles en tu carta que ofrece el agente de IA.</p>
+    </div>
+    <div>
+        <a href="{% url 'dashboard:category_add' %}" class="btn btn-secondary">
+            <i class="fa-solid fa-folder-plus"></i> Nueva Categoría
+        </a>
+        <a href="{% url 'dashboard:product_add' %}" class="btn btn-primary">
+            <i class="fa-solid fa-circle-plus"></i> Nuevo Producto
+        </a>
+    </div>
+</div>
+
+<div class="content-layout">
+    <!-- Left Column: Products List (takes more space) -->
+    <div class="glass-card">
+        <h2 class="panel-title" style="margin-bottom: 1.5rem;"><i class="fa-solid fa-burger"></i> Productos en la Carta</h2>
+        
+        <div class="table-container">
+            {% if products %}
+            <table class="premium-table">
+                <thead>
+                    <tr>
+                        <th>Foto</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Disponibilidad</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>
+                            {% if product.photo %}
+                            <img src="{{ product.photo.url }}" alt="{{ product.name }}" style="width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+                            {% else %}
+                            <div style="width: 48px; height: 48px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; border: 1px dashed var(--border-glass);">🍔</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ product.name }}</strong>
+                            {% if product.keywords %}
+                            <br><span style="font-size: 0.75rem; color: var(--text-muted);">IA tags: {{ product.keywords }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if product.category %}
+                            <span class="badge state-badge">{{ product.category.name }}</span>
+                            {% else %}
+                            <span class="badge state-badge" style="opacity: 0.5;">Sin Categoría</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>${{ product.price|floatformat:2 }}</strong></td>
+                        <td>
+                            {% if product.is_available %}
+                                {% if product.stock is not None %}
+                                <span class="badge badge-paid">Stock: {{ product.stock }}</span>
+                                {% else %}
+                                <span class="badge badge-paid">Disponible</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="badge badge-rejected">Agotado</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <a href="{% url 'dashboard:product_edit' product.id %}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-pen"></i>
+                                </a>
+                                <a href="{% url 'dashboard:product_delete' product.id %}" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div style="text-align: center; padding: 3rem 0; color: var(--text-secondary);">
+                <i class="fa-solid fa-ban" style="font-size: 2.5rem; margin-bottom: 1rem; display: block; color: var(--text-muted);"></i>
+                No tienes productos en tu menú todavía. ¡Crea uno nuevo!
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Categories List -->
+    <div class="glass-card">
+        <h2 class="panel-title" style="margin-bottom: 1.5rem;"><i class="fa-solid fa-folder"></i> Categorías</h2>
+        
+        <div class="table-container">
+            {% if categories %}
+            <table class="premium-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Orden</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in categories %}
+                    <tr style="opacity: {% if cat.is_active %}1{% else %}0.5{% endif %};">
+                        <td>
+                            <strong>{{ cat.name }}</strong>
+                            {% if not cat.is_active %}
+                            <span style="font-size: 0.75rem; color: var(--danger); block; margin-left: 0.25rem;">(Inactiva)</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ cat.sort_order }}</td>
+                        <td>
+                            <div style="display: flex; gap: 0.25rem;">
+                                <a href="{% url 'dashboard:category_edit' cat.id %}" class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-pen"></i>
+                                </a>
+                                <a href="{% url 'dashboard:category_delete' cat.id %}" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div style="text-align: center; padding: 2rem 0; color: var(--text-secondary);">
+                <i class="fa-regular fa-folder" style="font-size: 2.5rem; margin-bottom: 1rem; display: block; color: var(--text-muted);"></i>
+                No hay categorías.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

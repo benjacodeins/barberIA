@@ -1,0 +1,97 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Gestionar Producto{% endblock %}
+
+{% block content %}
+<div class="header-actions">
+    <div class="page-title">
+        <h1>{{ title }}</h1>
+        <p>Completa la información del plato o producto que se ofrece en tu menú gastronómico.</p>
+    </div>
+    <div>
+        <a href="{% url 'dashboard:menu' %}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left-long"></i> Volver a la Carta
+        </a>
+    </div>
+</div>
+
+<div style="max-width: 700px; margin: 0 auto;">
+    <div class="glass-card">
+        <form method="post" enctype="multipart/form-data" class="premium-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="{{ form.category.id_for_label }}" class="form-label">Categoría</label>
+                {{ form.category }}
+                {% if form.category.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.category.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.name.id_for_label }}" class="form-label">Nombre del Producto</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.name.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}" class="form-label">Descripción</label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.description.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.price.id_for_label }}" class="form-label">Precio ($)</label>
+                {{ form.price }}
+                {% if form.price.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.price.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.photo.id_for_label }}" class="form-label">Foto del Plato</label>
+                {{ form.photo }}
+                {% if form.photo.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.photo.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.75rem;">
+                {{ form.is_available }}
+                <label for="{{ form.is_available.id_for_label }}" class="form-label" style="margin-bottom: 0; cursor: pointer;">¿Está disponible para la venta?</label>
+                {% if form.is_available.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.is_available.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.stock.id_for_label }}" class="form-label">Stock Limitado</label>
+                {{ form.stock }}
+                <span class="form-help-text">Deja el campo vacío si el stock es ilimitado. Si pones un número, se descontará automáticamente con cada pedido.</span>
+                {% if form.stock.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.stock.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.keywords.id_for_label }}" class="form-label">Palabras Clave (para el Agente de IA)</label>
+                {{ form.keywords }}
+                <span class="form-help-text">Separa con comas las palabras alternativas con las que un cliente puede pedir este plato (ej: mila, milas, milanesa, fritas)</span>
+                {% if form.keywords.errors %}
+                <span class="form-help-text" style="color: var(--danger);">{{ form.keywords.errors.as_text }}</span>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                <a href="{% url 'dashboard:menu' %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Producto
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

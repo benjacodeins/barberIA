@@ -1,0 +1,192 @@
+{% extends 'dashboard/base.html' %}
+{% load dashboard_filters %}
+{% block title %}Detalle de Pedido #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="header-actions">
+    <div class="page-title">
+        <h1>Pedido #{{ order.id }}</h1>
+        <p>Realizado por el cliente el {{ order.created_at|date:"d/m/Y \a \l\a\s H:i" }} hs.</p>
+    </div>
+    <div>
+        <a href="{% url 'dashboard:orders' %}" class="btn btn-secondary">
+            <i class="fa-solid fa-arrow-left-long"></i> Volver a Pedidos
+        </a>
+    </div>
+</div>
+
+<div class="content-layout">
+    <!-- Left Column: Order Breakdown & Client Details -->
+    <div class="glass-card">
+        <h2 class="panel-title" style="margin-bottom: 1.5rem;"><i class="fa-solid fa-cart-shopping"></i> Ítems del Pedido</h2>
+        
+        <div class="table-container" style="margin-bottom: 2rem;">
+            <table class="premium-table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th style="text-align: center;">Cantidad</th>
+                        <th>Precio Unitario</th>
+                        <th style="text-align: right;">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items %}
+                    <tr>
+                        <td><strong>{{ item.name }}</strong></td>
+                        <td style="text-align: center;">{{ item.qty }}</td>
+                        <td>${{ item.price|floatformat:2 }}</td>
+                        <td style="text-align: right;"><strong>${{ item.qty|multiply:item.price|floatformat:2 }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                    <tr style="border-top: 2px solid var(--border-glass);">
+                        <td colspan="3" style="text-align: right; font-size: 1.1rem; font-weight: 700; padding: 1.5rem 1rem;">Total a Pagar:</td>
+                        <td style="text-align: right; font-size: 1.3rem; font-weight: 800; color: var(--primary); text-shadow: 0 0 15px var(--primary-glow); padding: 1.5rem 1rem;">
+                            ${{ order.total|floatformat:2 }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-glass); padding-top: 1.5rem;">
+            <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.25rem; margin-bottom: 1.25rem;"><i class="fa-solid fa-user"></i> Datos del Cliente y Envío</h3>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div>
+                    <span style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Nombre</span>
+                    <strong>{{ order.customer_name|default:"No especificado" }}</strong>
+                </div>
+                <div>
+                    <span style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Teléfono (WhatsApp)</span>
+                    <strong>{{ order.customer_phone }}</strong>
+                </div>
+                <div style="grid-column: span 2;">
+                    <span style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Método de Entrega</span>
+                    <strong>
+                        {% if order.delivery_type == 'delivery' %}
+                        <i class="fa-solid fa-motorcycle"></i> Envío a domicilio
+                        {% else %}
+                        <i class="fa-solid fa-person-walking"></i> Retiro en local
+                        {% endif %}
+                    </strong>
+                </div>
+                {% if order.delivery_type == 'delivery' %}
+                <div style="grid-column: span 2;">
+                    <span style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Dirección de Envío</span>
+                    <div style="padding: 1rem; border-radius: var(--radius-sm); background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass);">
+                        {{ order.delivery_address }}
+                    </div>
+                </div>
+                {% endif %}
+                {% if order.notes %}
+                <div style="grid-column: span 2;">
+                    <span style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Notas / Aclaraciones</span>
+                    <div style="padding: 1rem; border-radius: var(--radius-sm); background: rgba(245,158,11,0.02); border: 1px solid rgba(245,158,11,0.1); color: var(--warning);">
+                        {{ order.notes }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Payment approval & OCR Receipt validation -->
+    <div class="glass-card">
+        <h2 class="panel-title" style="margin-bottom: 1.5rem;"><i class="fa-solid fa-receipt"></i> Validación del Pago</h2>
+        
+        <div style="margin-bottom: 2rem; text-align: center; padding: 1.5rem; background: rgba(255,255,255,0.02); border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.9rem; color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Estado de Pago Actual</span>
+            <span class="badge badge-{{ order.payment_status }}" style="font-size: 1rem; padding: 0.5rem 1rem;">
+                {{ order.get_payment_status_display }}
+            </span>
+        </div>
+
+        {% if order.payment_method == 'transfer' %}
+            <div style="margin-bottom: 2rem;">
+                <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem;"><i class="fa-solid fa-image"></i> Comprobante Enviado</h3>
+                {% if order.receipt_image_url %}
+                <div style="border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-glass); position: relative; margin-bottom: 1rem;">
+                    <img src="{{ order.receipt_image_url }}" alt="Comprobante" style="width: 100%; height: auto; display: block;">
+                </div>
+                <a href="{{ order.receipt_image_url }}" target="_blank" class="btn btn-secondary" style="width: 100%; justify-content: center; font-size: 0.85rem;">
+                    <i class="fa-solid fa-up-right-from-square"></i> Ver imagen en pantalla completa
+                </a>
+                {% else %}
+                <p style="color: var(--text-muted); font-size: 0.9rem;">No se adjuntó imagen del comprobante.</p>
+                {% endif %}
+            </div>
+
+            <!-- OCR Panel -->
+            <div style="margin-bottom: 2.5rem; border-top: 1px solid var(--border-glass); padding-top: 1.5rem;">
+                <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--primary);"><i class="fa-solid fa-microchip"></i> Validación por Agente OCR (Gemini 2.5 Pro)</h3>
+                <p style="color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 1.25rem;">Datos extraídos y validados automáticamente mediante inteligencia artificial:</p>
+                
+                {% if order.ocr_extracted_data %}
+                <div style="padding: 1rem; border-radius: var(--radius-sm); background: rgba(99,102,241,0.03); border: 1px solid rgba(99,102,241,0.15); display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem;">
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                        <span style="color: var(--text-secondary);">Monto Comprobante:</span>
+                        <strong>${{ order.ocr_extracted_data.monto|floatformat:2 }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                        <span style="color: var(--text-secondary);">Monto Pedido:</span>
+                        <strong>${{ order.total|floatformat:2 }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                        <span style="color: var(--text-secondary);">¿Monto Coincide?:</span>
+                        {% if order.ocr_extracted_data.monto_coincide %}
+                        <span style="color: var(--success); font-weight: 700;"><i class="fa-solid fa-circle-check"></i> SÍ</span>
+                        {% else %}
+                        <span style="color: var(--danger); font-weight: 700;"><i class="fa-solid fa-circle-xmark"></i> NO</span>
+                        {% endif %}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                        <span style="color: var(--text-secondary);">Nro Operación / CBU:</span>
+                        <strong>{{ order.ocr_extracted_data.operacion|default:"No detectado" }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Fecha de Operación:</span>
+                        <strong>{{ order.ocr_extracted_data.fecha|default:"No detectado" }}</strong>
+                    </div>
+                </div>
+                {% else %}
+                <div style="padding: 1rem; border-radius: var(--radius-sm); background: rgba(255,255,255,0.02); border: 1px solid var(--border-glass); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                    El agente OCR no ha procesado este comprobante todavía (se procesará al recibir webhook de transferencia en Fase 3).
+                </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div style="margin-bottom: 2rem; padding: 1rem; border-radius: var(--radius-sm); background: rgba(16,185,129,0.02); border: 1px solid rgba(16,185,129,0.1); color: var(--success); font-size: 0.9rem;">
+                <i class="fa-solid fa-money-bill-wave" style="margin-right: 0.5rem;"></i> Este pedido se pagará en <strong>Efectivo</strong> al momento del retiro/envío. No requiere validación de transferencia.
+            </div>
+        {% endif %}
+
+        <!-- Quick actions -->
+        <div style="border-top: 1px solid var(--border-glass); padding-top: 1.5rem;">
+            <h3 style="font-family: var(--font-head); font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem;"><i class="fa-solid fa-handshake-angle"></i> Acciones del Pedido</h3>
+            
+            <form method="post" action="{% url 'dashboard:order_update_status' order.id %}" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                {% csrf_token %}
+                
+                {% if order.payment_status != 'paid' %}
+                <button type="submit" name="payment_status" value="paid" class="btn btn-primary" style="width: 100%; justify-content: center; background: var(--success-glow); border-color: rgba(16,185,129,0.2); color: var(--success);">
+                    <i class="fa-solid fa-circle-check"></i> Aprobar Pedido y Pago
+                </button>
+                {% endif %}
+                
+                {% if order.payment_status != 'rejected' %}
+                <button type="submit" name="payment_status" value="rejected" class="btn btn-danger" style="width: 100%; justify-content: center;">
+                    <i class="fa-solid fa-circle-xmark"></i> Rechazar Pedido / Pago
+                </button>
+                {% endif %}
+                
+                {% if order.payment_status != 'pending' %}
+                <button type="submit" name="payment_status" value="pending" class="btn btn-secondary" style="width: 100%; justify-content: center;">
+                    Volver a Pendiente
+                </button>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

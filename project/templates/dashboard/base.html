@@ -1,0 +1,142 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GastroSaaS{% endblock %} | Agente IA</title>
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Premium CSS -->
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=1.3">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    {% if user.is_authenticated and not no_layout %}
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <button id="mobile-hamburger-btn" class="hamburger-btn">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <span class="mobile-brand-name">{% if user.tenant %}{{ user.tenant.name }}{% else %}GastroAI{% endif %}</span>
+        <div class="mobile-header-actions">
+            {% if pending_orders_count > 0 %}
+            <a href="{% url 'dashboard:orders' %}" class="mobile-order-badge">
+                <i class="fa-solid fa-receipt"></i>
+                <span class="badge badge-pending">{{ pending_orders_count }}</span>
+            </a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Overlay for mobile sidebar -->
+    <div class="mobile-overlay" id="mobile-overlay"></div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="brand-section">
+            <div class="brand-logo">🍽️</div>
+            <div class="brand-info">
+                <span class="brand-name">GastroAI</span>
+                <span class="brand-badge">SaaS</span>
+            </div>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item {% if request.resolver_match.view_name == 'dashboard:overview' %}active{% endif %}">
+                <a href="{% url 'dashboard:overview' %}">
+                    <span class="nav-icon"><i class="fa-solid fa-chart-pie"></i></span>
+                    Resumen
+                </a>
+            </li>
+            <li class="nav-item {% if 'menu' in request.path %}active{% endif %}">
+                <a href="{% url 'dashboard:menu' %}">
+                    <span class="nav-icon"><i class="fa-solid fa-utensils"></i></span>
+                    Carta / Menú
+                </a>
+            </li>
+            <li class="nav-item {% if 'orders' in request.path %}active{% endif %}">
+                <a href="{% url 'dashboard:orders' %}">
+                    <span class="nav-icon"><i class="fa-solid fa-receipt"></i></span>
+                    Pedidos
+                    {% if pending_orders_count > 0 %}
+                    <span class="badge badge-pending" style="margin-left: auto; padding: 0.15rem 0.4rem; font-size: 0.65rem;">{{ pending_orders_count }}</span>
+                    {% endif %}
+                </a>
+            </li>
+            <li class="nav-item {% if 'chats' in request.path %}active{% endif %}">
+                <a href="{% url 'dashboard:chat_console' %}">
+                    <span class="nav-icon"><i class="fa-solid fa-comments"></i></span>
+                    Chat en Vivo
+                </a>
+            </li>
+            <li class="nav-item {% if 'settings' in request.path %}active{% endif %}">
+                <a href="{% url 'dashboard:settings' %}">
+                    <span class="nav-icon"><i class="fa-solid fa-sliders"></i></span>
+                    Configuración
+                </a>
+            </li>
+        </ul>
+
+        <div class="user-profile-section">
+            <div class="user-info">
+                <span class="username">{{ user.username|title }}</span>
+                {% if user.tenant %}
+                <span class="tenant-name"><i class="fa-solid fa-shop"></i> {{ user.tenant.name }}</span>
+                {% else %}
+                <span class="tenant-name"><i class="fa-solid fa-shield-halved"></i> Super Administrador</span>
+                {% endif %}
+            </div>
+            <a href="{% url 'dashboard:logout' %}" class="btn-logout">
+                <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="main-container">
+        <!-- Alert Messages -->
+        {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {% if message.tags == 'success' %}
+                <i class="fa-solid fa-circle-check"></i>
+                {% elif message.tags == 'error' or message.tags == 'danger' %}
+                <i class="fa-solid fa-circle-exclamation"></i>
+                {% else %}
+                <i class="fa-solid fa-circle-info"></i>
+                {% endif %}
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+    {% else %}
+        {% block full_width_content %}{% endblock %}
+    {% endif %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const hamburgerBtn = document.getElementById('mobile-hamburger-btn');
+            const overlay = document.getElementById('mobile-overlay');
+            const body = document.body;
+
+            if (hamburgerBtn && overlay) {
+                hamburgerBtn.addEventListener('click', function() {
+                    body.classList.toggle('sidebar-active');
+                });
+
+                overlay.addEventListener('click', function() {
+                    body.classList.remove('sidebar-active');
+                });
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

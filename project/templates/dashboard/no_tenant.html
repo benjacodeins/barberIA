@@ -1,0 +1,52 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Negocio no encontrado{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        justify-content: center;
+        align-items: center;
+        background-color: var(--bg-dark);
+    }
+    .warning-container {
+        width: 100%;
+        max-width: 500px;
+        padding: 1rem;
+        text-align: center;
+    }
+    .warning-icon {
+        font-size: 4rem;
+        color: var(--warning);
+        margin-bottom: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block full_width_content %}
+<div class="warning-container">
+    <div class="warning-icon">⚠️</div>
+    <div class="glass-card">
+        <h2 style="font-family: var(--font-head); font-weight: 700; font-size: 1.8rem; margin-bottom: 1rem; color: var(--text-primary);">Falta Configuración de Negocio</h2>
+        <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 2rem;">
+            {{ error|default:"Tu cuenta no está vinculada a ningún negocio (Tenant) activo en el sistema." }}
+        </p>
+        
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px dashed var(--border-glass); border-radius: var(--radius-sm); padding: 1.5rem; text-align: left; margin-bottom: 2rem; font-size: 0.9rem;">
+            <strong style="color: var(--primary); display: block; margin-bottom: 0.5rem;"><i class="fa-solid fa-lightbulb"></i> ¿Cómo solucionar esto?</strong>
+            1. Ingresa a la interfaz de administración de Django (<code>/admin/</code>).<br>
+            2. Crea un nuevo objeto <strong>Tenant</strong> para tu negocio gastronómico.<br>
+            3. Crea un objeto <strong>Usuario</strong> y asócialo al Tenant que acabas de crear.<br>
+            4. Vuelve a iniciar sesión con esa cuenta de usuario.
+        </div>
+
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+            <a href="/admin/" class="btn btn-primary">
+                <i class="fa-solid fa-user-shield"></i> Ir al Panel Admin Django
+            </a>
+            <a href="{% url 'dashboard:login' %}" class="btn btn-secondary">
+                <i class="fa-solid fa-arrow-left-long"></i> Volver a Login
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

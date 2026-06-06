@@ -1,0 +1,74 @@
+# ==============================================================================
+# GITIGNORE - Agentes IA SaaS Gastronómico
+# ==============================================================================
+
+# --- Entornos Virtuales (Virtual Environments) ---
+# Contienen los ejecutables de Python y todas las librerías instaladas en tu entorno local.
+# No deben subirse porque pesan cientos de megabytes y cada desarrollador los genera
+# automáticamente usando "requirements.txt".
+venv/
+.venv/
+env/
+ENV/
+pyvenv.cfg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# --- Archivos de Configuración Sensible (Environment & Secrets) ---
+# Contienen credenciales confidenciales, contraseñas de bases de datos, tokens de APIs
+# (como WhatsApp API, OpenAI, etc.). Subirlos a Git es un riesgo de seguridad crítico.
+project/.env
+.env
+*.env
+secrets.json
+
+# --- Bases de Datos Locales (Databases) ---
+# Tu base de datos SQLite local donde realizas pruebas. No debe subirse para evitar
+# conflictos de datos y no sobrescribir la información de otros desarrolladores o producción.
+project/db.sqlite3
+*.db
+*.sqlite3
+
+# --- Caché de Python (Python Compiled Files) ---
+# Archivos binarios compilados de manera automática por Python (.pyc, __pycache__)
+# al ejecutar el servidor. Git no necesita rastrearlos ya que se vuelven a generar solos.
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.cache/
+
+# --- Archivos de Medios y Estáticos de Django (Media & Staticfiles) ---
+# "media/" guarda imágenes o archivos que los usuarios suben en la app.
+# "staticfiles/" o "static_collected/" son archivos css/js unificados al desplegar.
+# No se deben subir porque son dinámicos o auto-generados.
+project/media/
+project/staticfiles/
+project/static_collected/
+
+# --- Archivos del Entorno de Desarrollo y Agentes (Editor / AI Agent Files) ---
+# Configuraciones locales de tu editor de código (VS Code, PyCharm) y carpetas internas
+# de los agentes de IA de desarrollo que no pertenecen al código del proyecto en sí.
+.agents/
+.vscode/
+.idea/
+*.suo
+*.user
+*.sln
+*.swp
+*.swo
+
+# --- Archivos del Sistema Operativo (OS Files) ---
+# Archivos temporales creados de manera invisible por el sistema operativo.
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+.AppleDouble
+.LSOverride

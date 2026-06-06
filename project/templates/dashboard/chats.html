@@ -1,0 +1,366 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Chat en Vivo (CRM){% endblock %}
+
+{% block content %}
+<div class="header-actions">
+    <div class="page-title">
+        <h1>Chat en Vivo & CRM</h1>
+        <p>Monitorea conversaciones en tiempo real y toma el control manual cuando sea necesario.</p>
+    </div>
+</div>
+
+<div class="chat-layout">
+    <!-- Columna Izquierda: Listado de Chats -->
+    <div class="chat-sessions-list">
+        <div class="chat-sessions-header">
+            <span>Conversaciones Activas</span>
+            <i class="fa-solid fa-comments"></i>
+        </div>
+        <div class="sessions-scroll" id="sessionsList">
+            {% for s in sessions %}
+                <div class="chat-session-item {% if active_session and active_session.id == s.id %}active{% endif %}" 
+                     data-id="{{ s.id }}" 
+                     onclick="selectSession({{ s.id }})">
+                    <div class="session-item-header">
+                        <span class="session-phone">{{ s.customer_phone }}</span>
+                        <span class="session-time">{{ s.updated_at|date:"H:i" }}</span>
+                    </div>
+                    <div class="session-item-footer">
+                        <span class="session-last-msg" id="lastMsg-{{ s.id }}">
+                            {% if s.conversation_history %}
+                                {{ s.conversation_history.last.content|truncatechars:25 }}
+                            {% else %}
+                                Sin mensajes...
+                            {% endif %}
+                        </span>
+                        <span class="badge-mode {% if s.ai_disabled %}manual{% else %}ia{% endif %}" id="badge-{{ s.id }}">
+                            {% if s.ai_disabled %}Manual{% else %}IA{% endif %}
+                        </span>
+                    </div>
+                </div>
+            {% empty %}
+                <div style="padding: 2rem; text-align: center; color: var(--text-muted);">
+                    No hay conversaciones registradas.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Columna Derecha: Panel de Mensajes -->
+    <div class="chat-messages-pane">
+        {% if active_session %}
+            <!-- Header de Chat Activo -->
+            <div class="chat-pane-header">
+                <div class="active-session-title">
+                    <span class="active-session-phone" id="activePhone">{{ active_session.customer_phone }}</span>
+                    <span class="active-session-status" id="activeStatus">
+                        Estado: 
+                        {% if active_session.state == 'idle' %}Inactivo
+                        {% elif active_session.state == 'browsing' %}Viendo menú
+                        {% elif active_session.state == 'ordering' %}Tomando pedido
+                        {% elif active_session.state == 'awaiting_payment_method' %}Esperando método de pago
+                        {% elif active_session.state == 'awaiting_receipt' %}Esperando comprobante
+                        {% elif active_session.state == 'awaiting_delivery_data' %}Esperando datos de envío
+                        {% elif active_session.state == 'awaiting_owner_confirmation' %}Esperando tu confirmación
+                        {% elif active_session.state == 'confirmed' %}Pedido confirmado
+                        {% elif active_session.state == 'cancelled' %}Cancelado
+                        {% else %}{{ active_session.state }}
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <!-- Controles de Takeover -->
+                <div class="takeover-controls">
+                    <div class="toggle-switch-container">
+                        <span class="toggle-label" id="aiToggleText">
+                            {% if active_session.ai_disabled %}
+                                <i class="fa-solid fa-user-tie" style="color: #fbbf24; margin-right: 4px;"></i> Control Manual
+                            {% else %}
+                                <i class="fa-solid fa-robot" style="color: #818cf8; margin-right: 4px;"></i> Responder con IA
+                            {% endif %}
+                        </span>
+                        <label class="premium-switch">
+                            <input type="checkbox" id="aiToggle" {% if not active_session.ai_disabled %}checked{% endif %} onchange="toggleAI()">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Banner Alerta Takeover -->
+            <div class="ai-takeover-alert" id="takeoverAlert" style="{% if not active_session.ai_disabled %}display: none;{% endif %}">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>La IA del agente está desactivada para esta sesión. Tienes el control manual total.</span>
+            </div>
+
+            <!-- Historial de Mensajes -->
+            <div class="chat-history" id="chatHistory">
+                <!-- Se cargará por JS -->
+            </div>
+
+            <!-- Entrada de Texto -->
+            <div class="chat-input-area">
+                <form id="chatForm" onsubmit="sendMessage(event)" class="chat-input-form">
+                    {% csrf_token %}
+                    <input type="text" 
+                           id="messageInput" 
+                           class="chat-text-input" 
+                           placeholder="Escribe un mensaje para responder..."
+                           autocomplete="off">
+                    <button type="submit" id="sendBtn" class="chat-send-btn">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <!-- Vista vacía por defecto -->
+            <div class="no-chat-selected">
+                <div class="no-chat-icon">
+                    <i class="fa-solid fa-comments"></i>
+                </div>
+                <h3>Consola de Mensajería</h3>
+                <p>Selecciona una conversación de la lista para ver el historial y tomar el control.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let activeSessionId = "{{ active_session.id|default:'null' }}";
+    let messageCount = 0;
+    let csrfToken = "";
+    let chatSocket = null;
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (csrfInput) csrfToken = csrfInput.value;
+
+        if (activeSessionId && activeSessionId !== "null") {
+            // Cargar historial de mensajes inicial
+            loadMessages(true);
+            // Conectar al WebSocket para recibir actualizaciones en tiempo real
+            connectWebSocket();
+        }
+    });
+
+    function connectWebSocket() {
+        if (!activeSessionId || activeSessionId === "null") return;
+
+        const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const wsUrl = `${wsScheme}://${window.location.host}/ws/chat/${activeSessionId}/`;
+
+        console.log("🔌 Conectando a WebSocket...", wsUrl);
+        chatSocket = new WebSocket(wsUrl);
+
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            console.log("📩 Mensaje WebSocket recibido:", data);
+            if (data.type === 'chat_message') {
+                // Al recibir notificación de cambio, recargamos la lista de mensajes (sin forzar scroll si el usuario está leyendo arriba, o pasándole false)
+                loadMessages(false);
+            }
+        };
+
+        chatSocket.onclose = function(e) {
+            console.warn("⚠️ WebSocket cerrado. Intentando reconectar en 3 segundos...", e.reason);
+            setTimeout(connectWebSocket, 3000);
+        };
+
+        chatSocket.onerror = function(err) {
+            console.error("❌ Error en WebSocket:", err);
+            chatSocket.close();
+        };
+    }
+
+    function selectSession(id) {
+        // Redirigir o cambiar de chat de forma asíncrona
+        window.location.href = `/dashboard/chats/${id}/`;
+    }
+
+    function loadMessages(shouldScroll) {
+        if (!activeSessionId || activeSessionId === "null") return;
+
+        fetch(`/dashboard/chats/${activeSessionId}/messages/`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Actualizar el estado del switch de la IA
+                    const aiToggle = document.getElementById("aiToggle");
+                    const takeoverAlert = document.getElementById("takeoverAlert");
+                    const aiToggleText = document.getElementById("aiToggleText");
+                    const badge = document.getElementById(`badge-${activeSessionId}`);
+
+                    if (aiToggle) {
+                        aiToggle.checked = !data.ai_disabled;
+                        if (takeoverAlert) takeoverAlert.style.display = data.ai_disabled ? "flex" : "none";
+                        if (aiToggleText) {
+                            aiToggleText.innerHTML = data.ai_disabled 
+                                ? `<i class="fa-solid fa-user-tie" style="color: #fbbf24; margin-right: 4px;"></i> Control Manual`
+                                : `<i class="fa-solid fa-robot" style="color: #818cf8; margin-right: 4px;"></i> Responder con IA`;
+                        }
+                    }
+
+                    if (badge) {
+                        badge.textContent = data.ai_disabled ? "Manual" : "IA";
+                        badge.className = `badge-mode ${data.ai_disabled ? 'manual' : 'ia'}`;
+                    }
+
+                    // Renderizar mensajes si el conteo difiere
+                    if (data.conversation_history.length !== messageCount || shouldScroll) {
+                        renderMessages(data.conversation_history);
+                        messageCount = data.conversation_history.length;
+                        
+                        // Actualizar último mensaje en la lista
+                        const lastMsgSpan = document.getElementById(`lastMsg-${activeSessionId}`);
+                        if (lastMsgSpan && data.conversation_history.length > 0) {
+                            const last = data.conversation_history[data.conversation_history.length - 1];
+                            lastMsgSpan.textContent = truncateString(last.content, 25);
+                        }
+
+                        if (shouldScroll) {
+                            scrollToBottom();
+                        }
+                    }
+                }
+            })
+            .catch(err => console.error("Error cargando mensajes:", err));
+    }
+
+    function renderMessages(history) {
+        const container = document.getElementById("chatHistory");
+        if (!container) return;
+
+        container.innerHTML = "";
+        history.forEach(msg => {
+            const bubbleContainer = document.createElement("div");
+            
+            let alignmentClass = "incoming";
+            let metaLabel = "";
+
+            if (msg.role === "user") {
+                alignmentClass = "incoming";
+            } else {
+                alignmentClass = "outgoing";
+                if (msg.role === "owner") {
+                    metaLabel = `<span style="opacity: 0.85; margin-left: 6px;"><i class="fa-solid fa-user-tie"></i> Tú</span>`;
+                } else {
+                    metaLabel = `<span style="opacity: 0.85; margin-left: 6px;"><i class="fa-solid fa-robot"></i> IA</span>`;
+                }
+            }
+
+            bubbleContainer.className = `chat-bubble-container ${alignmentClass}`;
+            
+            // Formatear fecha
+            let timeStr = "";
+            if (msg.timestamp) {
+                const date = new Date(msg.timestamp);
+                timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+
+            bubbleContainer.innerHTML = `
+                <div class="chat-bubble">
+                    <div class="bubble-content">${escapeHTML(msg.content)}</div>
+                    <div class="bubble-meta" style="display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 0.7rem; margin-top: 0.4rem; opacity: 0.8;">
+                        <span>${timeStr}</span>
+                        ${metaLabel}
+                    </div>
+                </div>
+            `;
+            container.appendChild(bubbleContainer);
+        });
+
+        // Autoscroll suave
+        scrollToBottom();
+    }
+
+    function toggleAI() {
+        if (!activeSessionId || activeSessionId === "null") return;
+
+        fetch(`/dashboard/chats/${activeSessionId}/toggle-ai/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": csrfToken,
+                "Content-Type": "application/json"
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                loadMessages(true);
+            }
+        })
+        .catch(err => console.error("Error al alternar IA:", err));
+    }
+
+    function sendMessage(e) {
+        e.preventDefault();
+        const input = document.getElementById("messageInput");
+        const sendBtn = document.getElementById("sendBtn");
+        if (!input || !activeSessionId || activeSessionId === "null") return;
+
+        const text = input.value.trim();
+        if (!text) return;
+
+        // Desactivar entrada mientras envía
+        input.disabled = true;
+        sendBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append("message", text);
+
+        fetch(`/dashboard/chats/${activeSessionId}/send/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": csrfToken
+            },
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            input.disabled = false;
+            sendBtn.disabled = false;
+
+            if (data.status === 'success') {
+                input.value = "";
+                // Cargar mensajes inmediatamente
+                loadMessages(true);
+            } else {
+                alert("Error al enviar mensaje: " + data.message);
+            }
+        })
+        .catch(err => {
+            input.disabled = false;
+            sendBtn.disabled = false;
+            console.error("Error enviando mensaje:", err);
+            alert("Error de conexión al enviar el mensaje.");
+        });
+    }
+
+    function scrollToBottom() {
+        const container = document.getElementById("chatHistory");
+        if (container) {
+            container.scrollTop = container.scrollHeight;
+        }
+    }
+
+    function escapeHTML(str) {
+        return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;")
+            .replace(/\n/g, "<br>");
+    }
+
+    function truncateString(str, num) {
+        if (!str) return "";
+        if (str.length <= num) return str;
+        return str.slice(0, num) + "...";
+    }
+</script>
+{% endblock %}
